@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perguntas e dúvidas: Retrospectiva 2026 WebMais</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#F8F9FA;font-family:'Ubuntu',Arial,sans-serif;color:#1F2937}
+  .wrap{max-width:564px;margin:18px auto 40px;background:#fff;border-radius:10px;border-top:6px solid #F28C28;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px 19px 24px}
+  h1{font-size:20px;line-height:1.25;margin:0 0 8px;font-weight:700}
+  .intro{font-size:13.5px;line-height:1.5;color:#4B5563;margin:0 0 24px}
+  h2{font-size:15px;font-weight:700;margin:0 0 6px}
+  .hint{font-size:12px;line-height:1.45;color:#4B5563;margin:0 0 12px}
+  .sec{margin-bottom:24px}
+  .box{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;padding:14px 13px 16px;margin-bottom:10px}
+  .box h3{font-size:13.5px;font-weight:700;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 12px}
+  .full{grid-column:1 / -1}
+  label{display:block;font-size:12px;font-weight:700;margin:0 0 5px}
+  label .opt{font-weight:400;color:#6B7280}
+  input,textarea{width:100%;font:inherit;font-size:14px;color:#1F2937;background:#fff;border:1px solid #D1D5DB;border-radius:5px;padding:9px 10px;outline:none}
+  textarea{min-height:96px;resize:vertical;line-height:1.45}
+  input:focus,textarea:focus{border-color:#F28C28;box-shadow:0 0 0 3px rgba(242,140,40,.18)}
+  .small{font-size:11px;color:#4B5563;margin-top:4px;line-height:1.4}
+  .rm{background:none;border:none;color:#B54708;font:inherit;font-size:12px;cursor:pointer;padding:0}
+  .add{width:100%;background:#fff;border:1px dashed #E08A4A;border-radius:5px;color:#B54708;font:inherit;font-size:13px;font-weight:700;padding:9px;cursor:pointer}
+  .add[disabled]{opacity:.45;cursor:default}
+  .send{width:100%;margin-top:18px;background:#B54708;color:#fff;border:none;border-radius:5px;font:inherit;font-size:13.5px;font-weight:700;padding:11px;cursor:pointer}
+  .send[disabled]{opacity:.6;cursor:default}
+  .msg{font-size:13px;margin-top:12px;line-height:1.45}
+  .msg.err{color:#B42318}
+  .done{text-align:center;padding:30px 6px 10px}
+  .done h1{margin-bottom:10px}
+  @media (max-width:520px){.grid{grid-template-columns:1fr}.wrap{margin:0;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <h1>Retrospectiva 2026 WebMais: perguntas e dúvidas</h1>
+  <p class="intro" id="intro">Envie aqui sua pergunta durante a live. Vamos responder ao vivo o máximo que conseguirmos, e o que não der tempo de responder enviamos depois para o e-mail informado.</p>
+
+  <form id="f" novalidate>
+    <div class="sec">
+      <h2>Seus dados</h2>
+      <p class="hint">Assim sabemos quem perguntou e de qual empresa, para responder certo.</p>
+      <div class="box">
+        <div class="grid">
+          <div><label for="nome">Nome</label><input id="nome" autocomplete="name" required></div>
+          <div><label for="cargo">Cargo</label><input id="cargo" autocomplete="organization-title" required></div>
+          <div><label for="empresa">Empresa</label><input id="empresa" autocomplete="organization" required></div>
+          <div><label for="email">E-mail para retorno</label><input id="email" type="email" autocomplete="email" required>
+            <div class="small">Se não der tempo ao vivo, a resposta chega neste e-mail.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" style="margin-bottom:0">
+      <h2>Suas perguntas</h2>
+      <p class="hint">Você pode enviar até 5 perguntas de uma vez. Uma por campo.</p>
+      <div id="perguntas"></div>
+      <button type="button" class="add" id="add">+ Adicionar pergunta</button>
+    </div>
+
+    <button type="submit" class="send" id="send">Enviar</button>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <div class="done" id="done" style="display:none">
+    <h1>Pergunta recebida!</h1>
+    <p class="intro" id="doneTxt" style="margin:0"></p>
+    <button type="button" class="add" id="outra" style="margin-top:22px">Enviar outra pergunta</button>
+  </div>
+</div>
+
+<script>
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbyWutcATg45X6ziYKouiLTWVLf9y_stfon4Lx6sWSDzZ4ZVAKfjMftFjzATgOLz3goCVQ/exec';
+  var MAX = 5;
+  var lista = document.getElementById('perguntas');
+  var addBtn = document.getElementById('add');
+
+  function renumera() {
+    var boxes = lista.querySelectorAll('.box');
+    boxes.forEach(function (b, i) {
+      b.querySelector('.tit').textContent = 'Pergunta ' + (i + 1);
+      b.querySelector('.rm').style.display = boxes.length > 1 ? '' : 'none';
+    });
+    addBtn.disabled = boxes.length >= MAX;
+  }
+
+  function novaPergunta() {
+    if (lista.children.length >= MAX) return;
+    var b = document.createElement('div');
+    b.className = 'box';
+    b.innerHTML = '<h3><span class="tit"></span><button type="button" class="rm">Remover</button></h3>' +
+      '<textarea placeholder="Escreva sua pergunta ou dúvida"></textarea>';
+    b.querySelector('.rm').onclick = function () { b.remove(); renumera(); };
+    lista.appendChild(b);
+    renumera();
+    return b;
+  }
+
+  document.getElementById('outra').onclick = function () {
+    lista.innerHTML = ''; novaPergunta();
+    document.getElementById('done').style.display = 'none';
+    document.getElementById('f').style.display = '';
+    document.getElementById('intro').style.display = '';
+    lista.querySelector('textarea').focus();
+  };
+
+  addBtn.onclick = function () { var b = novaPergunta(); if (b) b.querySelector('textarea').focus(); };
+  novaPergunta();
+
+  document.getElementById('f').onsubmit = function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('msg');
+    var v = function (id) { return document.getElementById(id).value.trim(); };
+    var dados = {
+      nome: v('nome'), cargo: v('cargo'), empresa: v('empresa'), email: v('email'),
+      perguntas: Array.prototype.map.call(lista.querySelectorAll('textarea'), function (t) { return t.value.trim(); }).filter(Boolean)
+    };
+    msg.className = 'msg err';
+    if (!dados.nome || !dados.cargo || !dados.empresa || !dados.email) { msg.textContent = 'Preencha nome, cargo, empresa e e-mail.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) { msg.textContent = 'Confira o e-mail informado.'; return; }
+    if (!dados.perguntas.length) { msg.textContent = 'Escreva pelo menos uma pergunta.'; return; }
+
+    var send = document.getElementById('send');
+    send.disabled = true; send.textContent = 'Enviando...'; msg.textContent = '';
+    var ok = function (n) {
+        send.disabled = false; send.textContent = 'Enviar';
+        document.getElementById('f').style.display = 'none';
+        document.getElementById('intro').style.display = 'none';
+        document.getElementById('doneTxt').textContent = (n > 1 ? 'Recebemos suas ' + n + ' perguntas.' : 'Recebemos sua pergunta.') +
+          ' Vamos responder ao vivo sempre que der tempo. Se não der, a resposta chega no seu e-mail.';
+        document.getElementById('done').style.display = '';
+    };
+    var falha = function (m) {
+        send.disabled = false; send.textContent = 'Enviar';
+        msg.className = 'msg err';
+        msg.textContent = m || 'Não foi possível enviar agora. Tente de novo.';
+    };
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(dados),
+      redirect: 'follow',
+      credentials: 'omit'
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) { if (res && res.ok) ok(res.n); else falha(res && res.erro); })
+      .catch(function () { falha(); });
+  };
+</script>
+</body>
+</html>
